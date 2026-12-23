@@ -13,12 +13,14 @@ require __DIR__ . '/../includes/src/MailniagaSendBudget.php';
 require __DIR__ . '/../includes/src/MailniagaWebhookLimiter.php';
 require __DIR__ . '/../includes/src/MailniagaOrphanLogCleaner.php';
 require __DIR__ . '/../includes/src/MailniagaEmailSender.php';
+require __DIR__ . '/../includes/src/MailniagaPlainText.php';
 
 use Webimpian\MailniagaWPConnector\MailniagaRetryPolicy as Policy;
 use Webimpian\MailniagaWPConnector\MailniagaSendBudget as Budget;
 use Webimpian\MailniagaWPConnector\MailniagaWebhookLimiter as Limiter;
 use Webimpian\MailniagaWPConnector\MailniagaOrphanLogCleaner as Cleaner;
 use Webimpian\MailniagaWPConnector\MailniagaEmailSender as Sender;
+use Webimpian\MailniagaWPConnector\MailniagaPlainText as PlainText;
 
 $passed = 0;
 $failed = [];
@@ -191,6 +193,32 @@ check('List-Unsubscribe is used', Sender::unsubscribe_link(['list-unsubscribe' =
 check('the old Unsubscribe header still works', Sender::unsubscribe_link(['unsubscribe' => $link]), $link);
 check('List-Unsubscribe wins over Unsubscribe', Sender::unsubscribe_link(['list-unsubscribe' => $link, 'unsubscribe' => 'x']), $link);
 check('no header, no link', Sender::unsubscribe_link(['reply-to' => 'a@example.com']), '');
+
+// ------------------------------------------------------------- plain text --
+
+check('paragraphs and breaks', PlainText::from_html('<p>Hi Ali,</p><p>Line 1<br>Line 2</p>'), "Hi Ali,\n\nLine 1\nLine 2");
+check('links keep their address', PlainText::from_html('<p><a class="b" href="https://example.com/?a=1&amp;b=2">Buy now</a></p>'), 'Buy now (https://example.com/?a=1&b=2)');
+check('a link that shows its address is not repeated', PlainText::from_html('<a href="https://example.com/x">https://example.com/x</a>'), 'https://example.com/x');
+check('an email link is not repeated', PlainText::from_html('<a href="mailto:a@example.com">a@example.com</a>'), 'a@example.com');
+check('an anchor link keeps only its text', PlainText::from_html('<a href="#top">Top</a>'), 'Top');
+check('a linked image uses its alt text', PlainText::from_html("<a href='https://example.com'><img src='x.png' alt='Our shop'></a>"), 'Our shop (https://example.com)');
+check('a linked image without alt keeps the address', PlainText::from_html('<a href="https://example.com"><img src="x.png"></a>'), 'https://example.com');
+check('a tracking pixel leaves nothing', PlainText::from_html('<p>Hi</p><img src="https://example.com/open.gif" width="1" height="1" alt="">'), 'Hi');
+check('styles, scripts, titles and comments are dropped', PlainText::from_html('<html><head><title>T</title><style>p > a{color:red}</style></head><body><!-- x --><!--[if mso]><table><tr><td>mso</td></tr></table><![endif]--><p>Hi</p><script>var a = "<p>no</p>";</script></body></html>'), 'Hi');
+check('lists', PlainText::from_html('<ul><li>One</li><li>Two</li></ul><p>End</p>'), "- One\n- Two\n\nEnd");
+check('table cells and rows', PlainText::from_html("<table><tr><td>Total</td>\n<td>RM 10</td></tr><tr><td>Paid</td><td>Yes</td></tr></table>"), "Total RM 10\nPaid Yes");
+check('entities and Malay, Jawi and emoji text', PlainText::from_html('<p>Caf&eacute; &amp; Kedai&nbsp;Ali &#8211; سلام 👨‍👩‍👧</p>'), 'Café & Kedai Ali – سلام 👨‍👩‍👧');
+check('an escaped tag stays visible text', PlainText::from_html('<p>Use &lt;b&gt; for bold</p>'), 'Use <b> for bold');
+check('a price comparison is not a tag', PlainText::from_html('<p>5 < 10 and 10 > 5</p>'), '5 < 10 and 10 > 5');
+check('a > inside an attribute', PlainText::from_html('<p title="a > b">Hi</p>'), 'Hi');
+check('preheader filler is dropped', PlainText::from_html('<div>Preview' . str_repeat('&zwnj;&nbsp;', 30) . '</div><p>Hi</p>'), "Preview\n\nHi");
+check('blank lines do not pile up', PlainText::from_html('<div><div><p>A</p></div></div><br><br><br><div><p>B</p></div>'), "A\n\nB");
+check('a message without HTML keeps its lines', PlainText::from_html("Reset here:\r\n\r\n<https://example.com/r?key=1&login=ali>\r\n"), "Reset here:\n\n<https://example.com/r?key=1&login=ali>");
+check('nothing readable gives nothing', PlainText::from_html('<p>&nbsp;</p><img src="x.png">'), '');
+check('empty gives nothing', PlainText::from_html(''), '');
+check('invalid UTF-8 gives nothing', PlainText::from_html("<p>\xC3\x28</p>"), '');
+$big = PlainText::from_html(str_repeat('<table><tr><td style="color:red">Baris <a href="https://example.com/a">pautan</a></td></tr></table>', 20000));
+check('a very large email still converts', substr_count($big, 'pautan (https://example.com/a)'), 20000);
 
 // ------------------------------------------------------------------ report --
 

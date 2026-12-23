@@ -4,7 +4,7 @@ Tags: SMTP, email, wp_mail, mailniaga, api
 Requires at least: 5.6
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.2.9
+Stable tag: 2.2.10
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.txt
 
@@ -33,6 +33,7 @@ Please visit our website [https://mailniaga.com/](https://mailniaga.com/) for te
 * Test email functionality to verify your settings
 * Seamless integration with WordPress core `wp_mail()` function
 * Improved email deliverability
+* Automatic plain text version of HTML emails
 * One-click unsubscribe headers passed on from email marketing plugins such as FunnelKit
 * Email Credit balance display on top bar dashboard
 * Bulk actions for managing email logs (delete all, resend failed)
@@ -97,6 +98,9 @@ This plugin is specifically designed for Mail Niaga, a product of Web Impian Sdn
 You can find detailed API documentation at [https://api.webimpian.support/mailniaga](https://api.webimpian.support/mailniaga). This resource provides comprehensive information on how to use the Mail Niaga API effectively.
 
 == Changelog ==
+
+= 2.2.10 =
+* HTML emails now include a plain text version, created automatically, for email apps that do not show HTML and for better compatibility with spam filters
 
 = 2.2.9 =
 * Fixed the List-Unsubscribe header from FunnelKit and other plugins not being sent to Mail Niaga, so Gmail and Yahoo can offer one-click unsubscribe
@@ -170,6 +174,9 @@ You can find detailed API documentation at [https://api.webimpian.support/mailni
 * Initial release
 
 == Upgrade Notice ==
+
+= 2.2.10 =
+Adds an automatic plain text version to HTML emails.
 
 = 2.2.9 =
 Fixes missing one-click unsubscribe headers. Recommended for all sites that send broadcasts.

@@ -426,6 +426,11 @@ class MailniagaEmailSender {
 		if (!empty($headers['content-type']) && strpos($headers['content-type'], 'text/plain') !== false) {
 			$data['content_plain'] = $email->message;
 			unset($data['content']);
+		} else {
+			$plain = MailniagaPlainText::from_html((string) $email->message);
+			if ($plain !== '') {
+				$data['content_plain'] = $plain;
+			}
 		}
 
 		return $data;
