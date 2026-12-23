@@ -1,6 +1,6 @@
 === MailNiaga SMTP ===
 Contributors: webimpian
-Tags: SMTP, email, wp_mail, mailniaga, api, email queue, email log
+Tags: SMTP, email, wp_mail, mailniaga, api
 Requires at least: 5.6
 Tested up to: 7.2
 Requires PHP: 7.4
@@ -8,7 +8,7 @@ Stable tag: 2.2.9
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.txt
 
-Streamline your WordPress email delivery with Mail Niaga SMTP & API integration. Boost email deliverability, manage email queues, and track email performance.
+Send WordPress emails through Mail Niaga SMTP and API, with an email queue, delivery logs and one-click unsubscribe support.
 
 == Description ==
 
