@@ -198,6 +198,8 @@ check('no header, no link', Sender::unsubscribe_link(['reply-to' => 'a@example.c
 
 check('paragraphs and breaks', PlainText::from_html('<p>Hi Ali,</p><p>Line 1<br>Line 2</p>'), "Hi Ali,\n\nLine 1\nLine 2");
 check('links keep their address', PlainText::from_html('<p><a class="b" href="https://example.com/?a=1&amp;b=2">Buy now</a></p>'), 'Buy now (https://example.com/?a=1&b=2)');
+check('a title mentioning href does not replace the link', PlainText::from_html('<a title="Example href=https://example.com/old" href="https://example.com/new">Read</a>'), 'Read (https://example.com/new)');
+check('a title mentioning alt does not replace the image label', PlainText::from_html('<img title="Example alt=old" alt="New label">'), 'New label');
 check('a link that shows its address is not repeated', PlainText::from_html('<a href="https://example.com/x">https://example.com/x</a>'), 'https://example.com/x');
 check('an email link is not repeated', PlainText::from_html('<a href="mailto:a@example.com">a@example.com</a>'), 'a@example.com');
 check('an anchor link keeps only its text', PlainText::from_html('<a href="#top">Top</a>'), 'Top');

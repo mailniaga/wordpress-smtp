@@ -88,7 +88,9 @@ class MailniagaPlainText {
 	}
 
 	private static function attribute(string $tag, string $name): string {
-		return preg_match('~\s' . $name . '\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))~i', $tag, $match) ? end($match) : '';
+		// Ignore attribute-like text inside another attribute's quoted value.
+		$skip = '(?:"[^"]*"|\'[^\']*\')(*SKIP)(*F)|';
+		return preg_match('~' . $skip . '\s' . $name . '\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))~i', $tag, $match) ? end($match) : '';
 	}
 
 	private static function tidy(string $text): string {
