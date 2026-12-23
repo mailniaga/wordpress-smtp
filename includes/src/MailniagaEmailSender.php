@@ -418,8 +418,9 @@ class MailniagaEmailSender {
 			$data['reply_to'] = $headers['reply-to'];
 		}
 
-		if (!empty($headers['unsubscribe'])) {
-			$data['unsubscribe_link'] = $headers['unsubscribe'];
+		$unsubscribe_link = self::unsubscribe_link($headers);
+		if ($unsubscribe_link !== '') {
+			$data['unsubscribe_link'] = $unsubscribe_link;
 		}
 
 		if (!empty($headers['content-type']) && strpos($headers['content-type'], 'text/plain') !== false) {
@@ -428,6 +429,10 @@ class MailniagaEmailSender {
 		}
 
 		return $data;
+	}
+
+	public static function unsubscribe_link(array $headers): string {
+		return ($headers['list-unsubscribe'] ?? '') ?: ($headers['unsubscribe'] ?? '');
 	}
 
 	private function get_from_email($headers): string {

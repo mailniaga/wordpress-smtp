@@ -12,11 +12,13 @@ require __DIR__ . '/../includes/src/MailniagaRetryPolicy.php';
 require __DIR__ . '/../includes/src/MailniagaSendBudget.php';
 require __DIR__ . '/../includes/src/MailniagaWebhookLimiter.php';
 require __DIR__ . '/../includes/src/MailniagaOrphanLogCleaner.php';
+require __DIR__ . '/../includes/src/MailniagaEmailSender.php';
 
 use Webimpian\MailniagaWPConnector\MailniagaRetryPolicy as Policy;
 use Webimpian\MailniagaWPConnector\MailniagaSendBudget as Budget;
 use Webimpian\MailniagaWPConnector\MailniagaWebhookLimiter as Limiter;
 use Webimpian\MailniagaWPConnector\MailniagaOrphanLogCleaner as Cleaner;
+use Webimpian\MailniagaWPConnector\MailniagaEmailSender as Sender;
 
 $passed = 0;
 $failed = [];
@@ -181,6 +183,14 @@ check('busy server may not', Cleaner::load_ok([6.2, 5.0, 4.0], 4.0), false);
 check('exactly at the limit may not', Cleaner::load_ok([4.0, 1.0, 1.0], 4.0), false);
 check('unknown load may purge', Cleaner::load_ok(null, 4.0), true);
 check('malformed load may purge', Cleaner::load_ok([], 4.0), true);
+
+// -------------------------------------------------------- unsubscribe link --
+
+$link = '<https://example.com/?bwfan-action=unsubscribe&uid=abc>';
+check('List-Unsubscribe is used', Sender::unsubscribe_link(['list-unsubscribe' => $link]), $link);
+check('the old Unsubscribe header still works', Sender::unsubscribe_link(['unsubscribe' => $link]), $link);
+check('List-Unsubscribe wins over Unsubscribe', Sender::unsubscribe_link(['list-unsubscribe' => $link, 'unsubscribe' => 'x']), $link);
+check('no header, no link', Sender::unsubscribe_link(['reply-to' => 'a@example.com']), '');
 
 // ------------------------------------------------------------------ report --
 
