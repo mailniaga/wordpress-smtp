@@ -1,0 +1,9 @@
+/.git
+/.github
+/.gitignore
+/.distignore
+/.wordpress-org
+/tests
+/status-cache.json
+.DS_Store
+*.zip

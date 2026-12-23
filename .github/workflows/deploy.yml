@@ -1,0 +1,44 @@
+name: Deploy to WordPress.org
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Check only, publish nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency: wordpress-org
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run the tests
+        run: php tests/run-tests.php
+
+      - name: Check the version numbers agree
+        id: version
+        run: |
+          version=$(sed -n 's/^Stable tag: *//p' readme.txt | tr -d '\r')
+          grep -qE "^ \* Version: +${version}$" mailniaga-smtp.php
+          grep -qF "'VERSION'  => '${version}'" mailniaga-smtp.php
+          grep -qxF "= ${version} =" readme.txt
+          if [ "$GITHUB_REF_TYPE" = tag ]; then [ "$GITHUB_REF_NAME" = "v${version}" ]; fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
+        with:
+          dry-run: ${{ inputs.dry-run || false }}
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: mailniaga-smtp
+          VERSION: ${{ steps.version.outputs.version }}
