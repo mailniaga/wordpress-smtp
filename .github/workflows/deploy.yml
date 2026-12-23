@@ -11,7 +11,7 @@ on:
         default: true
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency: wordpress-org
 
@@ -34,11 +34,28 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = tag ]; then [ "$GITHUB_REF_NAME" = "v${version}" ]; fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
-      - uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
+      - name: Publish to WordPress.org
+        id: deploy
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
         with:
           dry-run: ${{ inputs.dry-run || false }}
+          generate-zip: true
         env:
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
           SLUG: mailniaga-smtp
           VERSION: ${{ steps.version.outputs.version }}
+
+      - name: Create the GitHub release
+        if: github.ref_type == 'tag' && !inputs.dry-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          ZIP: ${{ steps.deploy.outputs.zip-path }}
+        run: |
+          awk -v heading="= ${VERSION} =" '/^== Changelog ==/ { changelog = 1; next } changelog && /^== / { exit } changelog && /^=/ { found = ($0 == heading); next } found' readme.txt | sed '/^[[:space:]]*$/d' > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md"
+          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
+          gh release upload "$GITHUB_REF_NAME" "$ZIP" --clobber
